@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>숲길등산지도사 40문항 최종 모의고사</title>
+    <style>
+        /* --- 1. 기본 및 반응형 설정 --- */
+        body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; line-height: 1.6; padding: 10px; background-color: #f8f9fa; color: #343a40; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); }
+        
+        /* 모바일 최적화 */
+        @media (max-width: 600px) {
+            .container { padding: 15px; }
+            .btn-check { font-size: 1em; padding: 15px 10px; }
+            .fill-in-the-blank input[type="text"] { width: 100%; margin-right: 0; }
+        }
+
+        /* --- 2. 헤더 및 제목 --- */
+        h1 { color: #212529; font-size: 1.8em; text-align: center; border-bottom: 3px solid #3498db; padding-bottom: 10px; margin-bottom: 20px; }
+        h2 { color: #2980b9; font-size: 1.4em; margin-top: 30px; padding-left: 10px; border-left: 4px solid #3498db; border-bottom: 1px dashed #e9ecef; padding-bottom: 5px; }
+
+        /* --- 3. 문제 카드 스타일 --- */
+        .question-card { counter-increment: q-counter; margin-bottom: 20px; padding: 15px; border: 1px solid #e9ecef; border-radius: 8px; background-color: #ffffff; }
+        .question-card p.q-text::before { content: counter(q-counter) ". "; font-weight: bold; }
+        .question-card p.q-text { font-weight: bold; margin-bottom: 12px; color: #495057; font-size: 1em; }
+        
+        /* 옵션 및 입력 필드 */
+        .options label { display: block; margin: 6px 0; cursor: pointer; font-size: 0.95em; }
+        .options input[type="radio"], .options input[type="checkbox"] { margin-right: 8px; transform: scale(1.1); }
+        .fill-in-the-blank input[type="text"] {
+            padding: 6px; 
+            border: 1px solid #ced4da; 
+            border-radius: 4px; 
+            width: calc(33% - 5px); 
+            margin-right: 5px;
+            margin-bottom: 5px;
+            box-sizing: border-box;
+        }
+
+        /* --- 4. 채점 결과 및 피드백 --- */
+        .btn-check {
+            display: block;
+            width: 100%;
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .btn-check:hover { background-color: #c0392b; }
+
+        .answer-box {
+            margin-top: 10px;
+            padding: 12px;
+            border-radius: 4px;
+            display: none; 
+            font-weight: bold;
+            white-space: pre-wrap;
+        }
+        .correct { background-color: #d4edda; color: #155724; }
+        .incorrect { background-color: #f8d7da; color: #721c24; }
+        .feedback { font-weight: normal; font-size: 0.9em; display: block; }
+        .rationale { font-weight: normal; color: #34495e; font-size: 0.9em; margin-top: 5px; }
+
+        #results {
+            margin-top: 40px;
+            padding: 20px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+        #results h3 { color: #2980b9; margin-top: 0; }
+        #score-summary { font-size: 1.5em; font-weight: bold; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📝 숲길등산지도사 40문항 최종 모의고사</h1>
+    <p style="text-align: center; color: #7f8c8d;">**문제당 5점**, 총 200점 만점입니다. **70% (140점 이상)** 합격입니다.</p>
+    
+    <div id="quiz-content" style="counter-reset: q-counter;">
+        </div>
+    
+    <button class="btn-check" onclick="checkAnswers()">최종 채점 및 결과 확인</button>
+    
+    <div id="results">
+        </div>
+</div>
+
+<script>
+    // --- 1. 모의고사 데이터 (40 Questions, 5 per Category) ---
+    const quizData = [
+        // --- 1. 야생식물학 및 생태 (5문항) ---
+        { domain: '야생식물학 및 생태', id: 'q1', type: 'short_answer', question: "1. 씨방이 없이 밑씨가 겉으로 노출된 식물은 무엇인가?", correct: ['겉씨식물'], inputs: 1, rationale: "씨방 안에 밑씨가 있는 것은 속씨식물, 씨방 없이 밑씨가 노출된 것은 겉씨식물이다.", placeholder: "정답" },
+        { domain: '야생식물학 및 생태', id: 'q2', type: 'mcq', question: "2. 발아할 때 떡잎이 1장의 식물은 무엇인가?", options: ["① 합판화류", "② 겉씨식물", "③ 쌍떡잎식물", "④ 외떡잎식물"], correct_index: 3, rationale: "외떡잎식물은 떡잎이 1장, 쌍떡잎식물은 떡잎이 2장이다。" },
+        { domain: '야생식물학 및 생태', id: 'q3', type: 'mcq', question: "3. 외떡잎식물의 잎맥과 줄기의 유관속 배열은?", options: ["① 나란히맥, 규칙적 배열", "② 나란히맥, 불규칙적 배열", "③ 그물맥, 규칙적 배열", "④ 그물맥, 불규칙적 배열"], correct_index: 1, rationale: "외떡잎식물은 나란히맥과 줄기 내 유관속의 불규칙적 배열을 특징으로 한다。" },
+        { domain: '야생식물학 및 생태', id: 'q4', type: 'mcq', question: "4. 다음 중 국화과 식물이 아닌 것은?", options: ["① 쑥", "② 코스모스", "③ 쑥갓", "④ 장미"], correct_index: 3, rationale: "쑥, 코스모스, 쑥갓은 국화과이며, 장미는 장미과 식물이다。" },
+        { domain: '야생식물학 및 생태', id: 'q5', type: 'mcq', question: "5. 다음 식물 중 꽃이 잎보다 먼저 피는 것은?", options: ["① 일본목련", "② 무궁화", "③ 생강나무", "④ 단풍나무"], correct_index: 2, rationale: "생강나무는 봄에 잎보다 노란 꽃이 먼저 피는 대표적인 나무이다。" },
+
+        // --- 2. 숲해설 및 커뮤니케이션 (5문항) ---
+        { domain: '숲해설 및 커뮤니케이션', id: 'q6', type: 'mcq', question: "6. 해설 이론의 성경이라 일컫는 고전, '우리 유산의 해설'을 펴낸 사람은?", options: ["① 이노스 밀스", "② 존 뮤어", "③ 프리만 틸든", "④ 죠지 마쉬"], correct_index: 2, rationale: "프리만 틸든은 해설의 6원칙을 확립한 '우리 유산의 해설'의 저자이다。" },
+        { domain: '숲해설 및 커뮤니케이션', id: 'q7', type: 'mcq', question: "7. 틸튼의 숲해설 6가지 원칙이 아닌 것은?", options: ["① 탐방객의 개성이나 경험과 연계한다", "② 지식이나 정보를 전달하는 것이 숲해설의 전부다", "③ 일방적으로 가르치는 활동이 아닌 관심과 흥미유발이 교육적 효과가 있다", "④ 해설의 소재는 모든 분야를 포함한 종합적인 소재를 포함한다。"], correct_index: 1, rationale: "해설은 단순 정보 전달이 아닌 '흥미 유발'과 '전체적 이해'가 핵심 원칙이다。" },
+        { domain: '숲해설 및 커뮤니케이션', id: 'q8', type: 'mcq', question: "8. 커뮤니케이션의 기능이 아닌 것은?", options: ["① 정보전달 기능", "② 동기유발 기능", "③ 자아성찰 기능", "④ 지시통제 기능"], correct_index: 2, rationale: "커뮤니케이션의 주된 기능은 정보 전달, 동기 유발, 통제 등 외부적 상호작용이다。" },
+        { domain: '숲해설 및 커뮤니케이션', id: 'q9', type: 'mcq', question: "9. 성공적인 커뮤니케이션의 기술이 아닌 것은?", options: ["① 적극적인 경청", "② 상대를 존경하고 신뢰감을 조성하라.", "③ 다양한 커뮤니케이션 언어사용", "④ 공감하라。"], correct_index: 2, rationale: "성공적 커뮤니케이션은 경청, 공감 등 기술이 중요하며 언어사용의 다양성은 주된 기술이 아니다。" },
+        { domain: '숲해설 및 커뮤니케이션', id: 'q10', type: 'short_multi', question: "10. 커뮤니케이션의 개념과 의의를 쓰시오.", correct: ['송신자의메시지를수신자에게전달하는행위', '사회적존재로서살아가는데필수적인요소'], inputs: 2, rationale: "개념은 메시지 전달 행위, 의의는 사회적 존재로서의 필수 요소이다。", placeholder: ["개념 (키워드)", "의의 (키워드)"] },
+
+        // --- 3. 산림 법규 및 행정 (5문항) ---
+        { domain: '산림 법규 및 행정', id: 'q11', type: 'short_answer', question: "11. 산림교육의 활성화에 관한 법률이 제정된 년도와 일자를 쓰시오.", correct: ['2011년7월25일'], inputs: 1, rationale: "산림교육법이 제정된 날짜는 2011년 7월 25일이다。", placeholder: "YYYY년M월D일" },
+        { domain: '산림 법규 및 행정', id: 'q12', type: 'short_answer', question: "12. 산림복지전문업(숲길등산지도업) 등록을 위해 필요한 숲길등산지도사는 몇 명 이상인가?", correct: ['3명이상', '3명'], inputs: 1, rationale: "숲길등산지도업 등록을 위한 최소 인원 기준은 3명 이상이다。", placeholder: "숫자와 단위" },
+        { domain: '산림 법규 및 행정', id: 'q13', type: 'mcq', question: "13. 산림의 공익기능에 속하지 않는 것은?", options: ["① 산림생물다양성 보존", "② 토사유출방지", "③ 산림동물보호", "④ 산림 내 개인 주택 건설"], correct_index: 3, rationale: "산림의 공익기능은 환경적 가치 증진에 있다。" },
+        { domain: '산림 법규 및 행정', id: 'q14', type: 'mcq', question: "14. 산림계획과 목표의 짝이 맞지 않는 것은?", options: ["① 제1차 계획 - 국토의 녹화", "② 제2차 계획 - 황폐된 산림의 복구", "③ 제3차 계획 - 산림소득원 개발", "④ 제4차 계획 - 지속가능한 산림경영 기반구축"], correct_index: 1, rationale: "제2차 계획은 경제림 조성 등에 초점을 두었다. 황폐 복구는 1차 계획의 주요 목표이다。" },
+        { domain: '산림 법규 및 행정', id: 'q15', type: 'short_answer', question: "15. 우리나라 산림 중 사유림의 비율은 얼마나 되는가?", correct: ['약68%', '68%'], inputs: 1, rationale: "우리나라 산림 면적 중 사유림이 차지하는 비율이다。", placeholder: "약 X%" },
+
+        // --- 4. 산악 역사 및 문화 (5문항) ---
+        { domain: '산악 역사 및 문화', id: 'q16', type: 'short_answer', question: "16. 1986년 인류 최초로 8,000m급 14봉을 완등한 등산가는?", correct: ['라인홀트메스너'], inputs: 1, rationale: "라인홀트 메스너는 14좌 완등을 최초로 기록한 산악인이다。", placeholder: "이름" },
+        { domain: '산악 역사 및 문화', id: 'q17', type: 'mcq', question: "17. 등산의 3대 요소가 아닌 것은?", options: ["① 자연적 요소", "② 물질적 요소", "③ 문화적 요소", "④ 인위적 요소"], correct_index: 2, rationale: "3대 요소는 자연적, 물질적, 인위적 요소이다。" },
+        { domain: '산악 역사 및 문화', id: 'q18', type: 'mcq', question: "18. 유럽 알프스 3대 북벽이 아닌 것은?", options: ["① 아이거", "② 엘브르즈", "③ 그랑죠라스", "④ 마터호른"], correct_index: 1, rationale: "3대 북벽은 아이거, 그랑드조라스, 마터호른이다。" },
+        { domain: '산악 역사 및 문화', id: 'q19', type: 'short_answer', question: "19. 우리나라 최초의 에베레스트 등정자는?", correct: ['고상돈'], inputs: 1, rationale: "고상돈은 우리나라 최초로 에베레스트 등정에 성공했다。", placeholder: "이름" },
+        { domain: '산악 역사 및 문화', id: 'q20', type: 'short_answer', question: "20. 우리의 전통적인 마을터잡기, 집터잡기에 적용되어 온 기본원리는 ( )이다.", correct: ['배산임수'], inputs: 1, rationale: "뒤는 산, 앞은 물을 두는 전통적 배치 원리이다。", placeholder: "정답" },
+
+        // --- 5. 영양 및 체력 관리 (5문항) ---
+        { domain: '영양 및 체력 관리', id: 'q21', type: 'mcq', question: "21. 비상식량의 조건이 아닌 것은?", options: ["① 무게가 있더라도 열량이 높은 것이 좋다.", "② 당질을 많이 포함하고 있어야 한다.", "③ 조리하지 않고 바로 섭취할 수 있어야 한다.", "④ 개인별로 휴대하기 좋아야 한다。"], correct_index: 0, rationale: "비상식량은 가볍고 열량이 높아야 한다。" },
+        { domain: '영양 및 체력 관리', id: 'q22', type: 'short_answer', question: "22. 지방은 1g당 몇 kcal의 높은 열량을 내는가? (숫자만)", correct: ['9'], inputs: 1, rationale: "지방은 1g당 9kcal를 낸다。", placeholder: "숫자" },
+        { domain: '영양 및 체력 관리', id: 'q23', type: 'mcq', question: "23. 등산에서 오르막길 걷는 법으로 옳지 않은 것은?", options: ["① 빠른 걸음이 되지 않도록 한다.", "② 경사가 급할수록 폭을 좁게 걸어야 한다.", "③ 몸 전체를 좌우 앞뒤 조금씩 흔드는 기분으로 걸어야 한다。", "④ 급경사에서는 일직선 코스를 잡고 걸어야 한다。"], correct_index: 3, rationale: "급경사에서는 지그재그(switchback)로 걸어야 한다。" },
+        { domain: '영양 및 체력 관리', id: 'q24', type: 'mcq', question: "24. 보행 중 팀웍으로서 잘못된 것은?", options: ["① 팀의 리더를 제외하고는 가능한 한 약자를 앞으로 진행케 한다。", "② 리더의 지시 없이 대열을 이탈하여 앞으로 나가거나 뒤로 쳐져서는 안 된다。", "③ 보행 능력이 가장 강한 자를 팀 전체의 능력 기준으로 삼는다。", "④ 선두와 후미는 일정한 거리를 유지하여야 하며 수시로 연락되어야 한다。"], correct_index: 2, rationale: "팀워크는 가장 약한 자를 기준으로 보행 속도를 맞춰야 한다。" },
+        { domain: '영양 및 체력 관리', id: 'q25', type: 'short_answer', question: "25. 휴식하며 걷는 보행법은?", correct: ['레스트스텝'], inputs: 1, rationale: "짧은 휴식을 반복하며 걷는 보행법이다。", placeholder: "정답" },
+
+        // --- 6. 장비 및 야영 (5문항) ---
+        { domain: '장비 및 야영', id: 'q26', type: 'short_multi', question: "26. 막영 3대 장비를 기술하시오.", correct: ['텐트', '침낭', '매트리스'], inputs: 3, rationale: "막영에 필요한 3가지 핵심 장비이다。", placeholder: ["1번 장비", "2번 장비", "3번 장비"] },
+        { domain: '장비 및 야영', id: 'q27', type: 'mcq', question: "27. 텐트 구입 시 고려하지 않아도 되는 것은?", options: ["① 색상", "② 공간", "③ 강도", "④ 브랜드"], correct_index: 3, rationale: "기능, 공간, 강도가 중요하며 브랜드는 부수적이다。" },
+        { domain: '장비 및 야영', id: 'q28', type: 'mcq', question: "28. 코펠에 관한 설명 중 틀린 것은?", options: ["① 다소 무겁더라도 두꺼운 것이 좋다.", "② 가급적 양질의 제품을 선택하는 것이 좋다.", "③ 표면을 경질 피막 가공한 알루미늄 코펠의 내구성이 우수하다.", "④ 처음 구입할 때 적당한 크기를 구입하는 것이 좋다。"], correct_index: 0, rationale: "등반 시에는 가볍고 적당한 크기의 코펠이 유리하다。" },
+        { domain: '장비 및 야영', id: 'q29', type: 'mcq', question: "29. 야영지 고르기로 알맞은 것은?", options: ["① 등산로와 멀리 떨어져 있어야 한다.", "② 움푹 파인 지대로 눈에 잘 띄지 않는 곳을 선택한다.", "③ 등반에 편리한 곳을 고른다.", "④ 비가 많이 올 때에는 큰 나무 아래로 고른다。"], correct_index: 2, rationale: "접근성과 편의성이 중요하다。" },
+        { domain: '장비 및 야영', id: 'q30', type: 'mcq', question: "30. 겨울철 야영 방법으로 올바르지 않은 것은?", options: ["① 잠자기 전에는 간식을 충분히 섭취한다.", "② 동사할 가능성이 있으므로 화기를 계속 가동한다.", "③ 잠잘 때에는 등산화를 침낭속에 품고 잔다.", "④ 조금 춥더라도 환기를 자주 시켜주는 것이 좋다。"], correct_index: 1, rationale: "밀폐된 공간에서 화기 사용은 일산화탄소 중독 위험이 크다。" },
+
+        // --- 7. 응급처치 및 안전 (5문항) ---
+        { domain: '응급처치 및 안전', id: 'q31', type: 'mcq', question: "31. 응급처치원이 지켜야 할 사항이 아닌 것은?", options: ["① 처치원 자신의 안전을 확보한다.", "② 환자나 부상자에 대한 생사를 판단한다.", "③ 원칙적으로 의약품을 사용하지 않는다.", "④ 응급처치로만 그치고, 전문 의료원에 맡긴다。"], correct_index: 1, rationale: "응급처치원은 생사 판단을 하지 않고 전문 의료인에게 인계하는 것이 원칙이다。" },
+        { domain: '응급처치 및 안전', id: 'q32', type: 'mcq', question: "32. 산소가 풍부한 혈액이 ( ) 정도 차단되면 뇌조직은 치명적인 손상을 입기 시작하는가?", options: ["① 2~4분", "② 4~6분", "③ 6~8분", "④ 8~10분"], correct_index: 1, rationale: "뇌세포가 비가역적인 손상을 입기 시작하는 시간이다。" },
+        { domain: '응급처치 및 안전', id: 'q33', type: 'mcq', question: "33. 충격의 일반적인 증상이 아닌 것은?", options: ["① 얼굴이 붉어진다.", "② 식은땀이 나며 현기증을 일으킨다.", "③ 호흡이 불규칙하게 된다。", "④ 맥박이 약하고 때로는 빠르다。"], correct_index: 0, rationale: "쇼크 시 혈액 부족으로 얼굴이 창백해진다。" },
+        { domain: '응급처치 및 안전', id: 'q34', type: 'short_answer', question: "34. 풍속 1m는 평균 몇 ℃정도 떨어지는가? (숫자만)", correct: ['1.3~1.6', '1.6', '1.3'], inputs: 1, rationale: "풍속 1m/s당 체감온도 하강 폭이다。", placeholder: "숫자" },
+        { domain: '응급처치 및 안전', id: 'q35', type: 'short_multi', question: "35. 충격에 대한 응급처치와 예방 3가지를 쓰시오.", correct: ['자세', '보온', '음료'], inputs: 3, rationale: "쇼크 상태의 환자에게 필요한 3가지 기본 처치이다。", placeholder: ["자세", "보온", "음료"] },
+
+        // --- 8. 등반 기술 및 독도 (5문항) ---
+        { domain: '등반 기술 및 독도', id: 'q36', type: 'mcq', question: "36. 암벽등반에서 가장 많이 사용되는 매듭은?", options: ["① 이중 피셔맨즈 매듭", "② 보울라인 매듭", "③ 프루지크 매듭", "④ 8자 매듭"], correct_index: 3, rationale: "8자 매듭은 강도가 높고 풀기 쉽기 때문에 가장 많이 사용된다。" },
+        { domain: '등반 기술 및 독도', id: 'q37', type: 'mcq', question: "37. 암벽등반의 3대 기본요건이 아닌 것은?", options: ["① 밸런스", "② 체력", "③ 리듬", "④ 삼지점 확보"], correct_index: 1, rationale: "3대 기본 요건은 밸런스, 리듬, 3지점 확보다。" },
+        { domain: '등반 기술 및 독도', id: 'q38', type: 'short_answer', question: "38. 나침반 다이얼 눈금은 몇 도까지 되어 있을까? (숫자만)", correct: ['360'], inputs: 1, rationale: "방위각은 0도에서 360도까지 측정된다。", placeholder: "숫자" },
+        { domain: '등반 기술 및 독도', id: 'q39', type: 'short_answer', question: "39. 1:5만 지도에서 가고자 하는 목적지가 15센티이다. 몇 킬로인가? (숫자만)", correct: ['7.5'], inputs: 1, rationale: "15cm * 50,000 = 7.5 km이다。", placeholder: "숫자" },
+        { domain: '등반 기술 및 독도', id: 'q40', type: 'short_multi', question: "40. 등반의 기본자세 3가지를 기술하시오.", correct: ['평형유지', '유연한진행', '3지점확보'], inputs: 3, rationale: "암벽 등반의 3대 기본 자세이다。", placeholder: ["1번", "2번", "3번"] },
+    ];
+
+
+    // --- 2. JavaScript Logic ---
+
+    const scorePerQuestion = 5;
+    const maxScore = quizData.length * scorePerQuestion;
+
+    // 텍스트 정규화 함수 (공백, %, 쉼표, 특수문자 제거)
+    const normalize = (text) => text.trim().toLowerCase().replace(/[\s\.\,\(\)\%\/\-~]/g, '');
+
+    function renderQuiz() {
+        const container = document.getElementById('quiz-content');
+        let html = '';
+        let currentDomain = '';
+
+        quizData.forEach((q) => {
+            let inputsHtml = '';
+            
+            // 도메인별 헤더 추가
+            if (q.domain !== currentDomain) {
+                html += `<h2>${q.domain}</h2>`;
+                currentDomain = q.domain;
+            }
+
+            if (q.type === 'mcq') {
+                q.options.forEach((option, i) => {
+                    inputsHtml += `<label><input type="radio" name="${q.id}" value="${i}"> ${option}</label>`;
+                });
+            } else if (q.type === 'short_answer') {
+                inputsHtml = `<input type="text" id="${q.id}_ans" placeholder="${q.placeholder}">`;
+            } else if (q.type === 'short_multi') {
+                // Multi-answer inputs are created dynamically using placeholder array
+                q.placeholder.forEach((ph, i) => {
+                    inputsHtml += `<input type="text" id="${q.id}_ans${i+1}" placeholder="${ph}">`;
+                });
+            }
+
+            // data-id 속성을 사용하여 문항 카드에 고유 ID 할당 (채점 시 사용)
+            html += `
+                <div class="question-card" data-id="${q.id}" id="${q.id}">
+                    <p class="q-text">${q.question}</p>
+                    <div class="${q.type === 'mcq' ? 'options' : 'fill-in-the-blank'}">
+                        ${inputsHtml}
+                    </div>
+                    <div class="answer-box"></div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function checkAnswers() {
+        let score = 0;
+        
+        quizData.forEach((q) => {
+            const questionElement = document.getElementById(q.id);
+            const answerBox = questionElement ? questionElement.querySelector('.answer-box') : null;
+            
+            if (!answerBox) return; // 문항 요소가 없으면 건너뛰기
+
+            answerBox.style.display = 'block';
+            answerBox.classList.remove('correct', 'incorrect');
+            
+            let isCorrect = false;
+            let displayCorrectAnswer = q.correct_index !== undefined ? q.options[q.correct_index] : q.correct.join(', ');
+
+            // 1. 답안 채점
+            if (q.type === 'mcq') {
+                const selected = document.querySelector(`input[name="${q.id}"]:checked`);
+                if (selected && parseInt(selected.value) === q.correct_index) {
+                    isCorrect = true;
+                }
+            } else if (q.type === 'short_answer') {
+                const inputElement = document.getElementById(`${q.id}_ans`);
+                const normalizedUserAns = inputElement ? normalize(inputElement.value) : '';
+
+                // Short answer allows multiple correct keywords (e.g., '3명이상' or '3')
+                isCorrect = q.correct.some(correctAns => normalize(correctAns) === normalizedUserAns);
+
+            } else if (q.type === 'short_multi') {
+                let correctCount = 0;
+                let userAnswers = [];
+                for (let i = 1; i <= q.inputs; i++) {
+                    const inputElement = document.getElementById(`${q.id}_ans${i}`);
+                    if (inputElement) userAnswers.push(normalize(inputElement.value));
+                }
+
+                let correctKeywordsCopy = [...q.correct.map(normalize)]; 
+                
+                userAnswers.forEach(userAns => {
+                    const index = correctKeywordsCopy.indexOf(userAns);
+                    if (index !== -1 && userAns.length > 0) {
+                        correctKeywordsCopy.splice(index, 1); 
+                        correctCount++;
+                    }
+                });
+                
+                if (correctCount === q.inputs) {
+                    isCorrect = true;
+                }
+            }
+
+            // 2. 피드백 표시
+            const feedbackText = isCorrect ? '✅ 정답입니다!' : '❌ 오답입니다.';
+
+            answerBox.innerHTML = `
+                <span class="feedback">${feedbackText}</span>
+                <span style="font-size: 0.9em;">정답: **${displayCorrectAnswer}**</span>
+                <span class="rationale">${q.rationale}</span>
+            `;
+
+            if (isCorrect) {
+                score += scorePerQuestion;
+                answerBox.classList.add('correct');
+            } else {
+                answerBox.classList.add('incorrect');
+            }
+        });
+
+        // 3. 최종 결과 표시
+        const resultsDiv = document.getElementById('results');
+        const percentage = (score / maxScore) * 100;
+        const passScore = 70; 
+
+        let resultMessage;
+        let resultColor;
+
+        if (percentage >= passScore) {
+            resultColor = '#155724';
+            resultMessage = '🎉 합격입니다! 축하합니다! 🎉';
+        } else {
+            resultColor = '#721c24';
+            resultMessage = '😭 아쉽지만, 불합격입니다. 😭';
+        }
+
+        resultsDiv.innerHTML = `
+            <h3>최종 모의고사 결과</h3>
+            <p id="score-summary" style="color: ${resultColor};">${resultMessage}</p>
+            <p>총 점수: **${score}점** / ${maxScore}점</p>
+            <p>합격 기준: 70% (${Math.ceil(maxScore * 0.7)}점)</p>
+            <p>정답률: ${percentage.toFixed(1)}%</p>
+        `;
+        resultsDiv.style.display = 'block';
+        window.scrollTo(0, document.body.scrollHeight); // 결과 표시 후 화면 하단으로 이동
+    }
+
+    // 페이지 로드 시 퀴즈 렌더링
+    window.onload = renderQuiz;
+</script>
+
+</body>
+</html>
